@@ -61,6 +61,27 @@ CREATE TABLE projets (
 
 -- Le compte administrateur (une ligne). Le mot de passe n'est jamais
 -- stocké en clair : seulement son hachage (werkzeug.security).
+
+CREATE TABLE articles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    titre       TEXT NOT NULL,
+    slug        TEXT NOT NULL UNIQUE,
+    contenu     TEXT NOT NULL,
+    publie      INTEGER NOT NULL DEFAULT 0,  -- 0 = brouillon, 1 = publié
+    cree_le     TEXT NOT NULL,
+    modifie_le  TEXT
+);
+
+CREATE TABLE messages (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom      TEXT NOT NULL,
+    email    TEXT NOT NULL,
+    sujet    TEXT,
+    contenu  TEXT NOT NULL,
+    recu_le  TEXT NOT NULL,
+    lu       INTEGER NOT NULL DEFAULT 0  -- 0 = non lu, 1 = lu
+);
+
 CREATE TABLE admin (
     id                  INTEGER PRIMARY KEY CHECK (id = 1),
     identifiant         TEXT NOT NULL,
