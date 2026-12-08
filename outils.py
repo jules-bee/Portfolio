@@ -44,6 +44,7 @@ def liste_technologies(chaine):
 # À écrire
 # --------------------------------------------------------------------------
 def slugifier(titre):
+
     """Transforme un titre en « slug », le morceau d'URL qui l'identifie.
 
     >>> slugifier("Mon Premier Article !")
@@ -61,7 +62,26 @@ def slugifier(titre):
     # Indice : Pour retirer les accents :
     #              sans_accents = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
     #          Parcourez ensuite les caractères : c.isalnum() dit si c est une lettre ou un chiffre.
-    raise AFaire(1, "slugifier")
+    
+    sans_accents = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
+    sans_accents = sans_accents.lower() 
+
+    slug = ""
+    for c in sans_accents:
+        if c.isalnum() :
+            slug = slug + c 
+        else:
+            slug = slug + "-"
+
+    while "--" in slug :
+        slug = slug.replace("--","-")
+
+    slug = slug.strip("-")
+
+    if slug == "":
+        return "sans-titre"
+    return slug
+
 
 
 def email_valide(email):
@@ -78,7 +98,21 @@ def email_valide(email):
     """
     # À FAIRE (étape 1)
     # Indice : email.count("@"), email.split("@"), partie.startswith("."), partie.endswith(".")
-    raise AFaire(1, "email_valide")
+    if " " in email :
+        return False 
+    if email.count("@") != 1:
+        return False
+    coupe = email.split("@")  
+    avant, après = coupe 
+    if len(avant) == 0 :
+        return False 
+    if "." not in après:
+        return False 
+    if après.startswith(".") or après.endswith(".") :
+        return False 
+    return True
+    
+   
 
 
 def valider_contact(formulaire):
@@ -101,7 +135,24 @@ def valider_contact(formulaire):
     """
     # À FAIRE (étape 1)
     # Indice : valeur = formulaire.get("nom", "").strip()  puis un if par règle.
-    raise AFaire(1, "valider_contact")
+    erreurs = {}
+    nom = formulaire.get("nom", "").strip()
+    email = formulaire.get("email", "").strip()
+    sujet = formulaire.get("sujet", "").strip()
+    message = formulaire.get("message", "").strip()
+
+    if len(nom) < 2 or len(nom) > 100:
+        erreurs["nom"] = "Indiquez votre nom (2 à 100 caractères)."
+    if not email_valide(email):
+        erreurs["email"] = "Adresse électronique invalide."
+    if len(sujet) > 150:
+        erreurs["sujet"] = "Le sujet ne doit pas dépasser 150 caractères."
+    if len(message) < 10 or len(message) > 2000:
+        erreurs["message"] = "Le message doit faire entre 10 et 2000 caractères."
+
+    return erreurs
+
+    
 
 
 def formater_periode(debut, fin):
@@ -118,7 +169,17 @@ def formater_periode(debut, fin):
     # À FAIRE (étape 1)
     # Indice : "2023-09".split("-") donne ["2023", "09"] ; int("09") vaut 9 ; MOIS[8] est "sept.".
     #          Écrivez une petite fonction locale qui formate UNE date, et appelez-la deux fois.
-    raise AFaire(1, "formater_periode")
+    def une_date(date):
+        annee, mois = date.split("-")
+        return MOIS[int(mois) - 1] + " " + annee
+
+    if fin is None:
+        texte_fin = "aujourd'hui"
+    else:
+        texte_fin = une_date(fin)
+
+    return une_date(debut) + " – " + texte_fin
+    
 
 
 def duree(debut, fin, aujourdhui):
@@ -138,7 +199,26 @@ def duree(debut, fin, aujourdhui):
     # À FAIRE (étape 1)
     # Indice : Comptez tout en mois : (annee_fin - annee_debut) * 12 + (mois_fin - mois_debut) + 1,
     #          puis // 12 et % 12. Attention au singulier « an » et à « mois » (invariable).
-    raise AFaire(1, "duree")
+    if fin is None:
+        fin = aujourdhui
+
+    annee_d, mois_d = debut.split("-")
+    annee_f, mois_f = fin.split("-")
+
+    total = (int(annee_f) - int(annee_d)) * 12 + (int(mois_f) - int(mois_d)) + 1
+    ans = total // 12
+    mois = total % 12
+
+    morceaux = []
+    if ans == 1:
+        morceaux.append("1 an")
+    elif ans > 1:
+        morceaux.append(str(ans) + " ans")
+    if mois > 0:
+        morceaux.append(str(mois) + " mois")
+
+    return " ".join(morceaux)
+    
 
 
 def decouper_paragraphes(texte):
@@ -153,7 +233,20 @@ def decouper_paragraphes(texte):
     # À FAIRE (étape 1)
     # Indice : Une ligne vide est une ligne dont line.strip() == "". Accumulez les lignes du
     #          paragraphe courant dans une liste ; à chaque ligne vide, fermez le paragraphe.
-    raise AFaire(1, "decouper_paragraphes")
+
+    paragraphes = []
+    courant = []
+    for ligne in texte.splitlines():
+        if ligne.strip() == "":
+            if courant:
+                paragraphes.append(" ".join(courant))
+                courant = []
+        else:
+            courant.append(ligne.strip())
+    if courant:
+        paragraphes.append(" ".join(courant))
+    return paragraphes
+
 
 
 def extraire_resume(texte, longueur=160):
@@ -172,7 +265,21 @@ def extraire_resume(texte, longueur=160):
     # À FAIRE (étape 1)
     # Indice : " ".join(texte.split()) normalise les espaces. Ajoutez ensuite les mots un à un
     #          tant que la longueur reste <= longueur.
-    raise AFaire(1, "extraire_resume")
+    texte = " ".join(texte.split())
+    if len(texte) <= longueur:
+        return texte
+
+    resume = ""
+    for mot in texte.split(" "):
+        if resume == "":
+            essai = mot
+        else:
+            essai = resume + " " + mot
+        if len(essai) > longueur:
+            break
+        resume = essai
+
+    return resume + "…"
 
 
 def paginer(nb_elements, page, par_page):
@@ -191,4 +298,18 @@ def paginer(nb_elements, page, par_page):
     # À FAIRE (étape 1)
     # Indice : nb_pages = math.ceil(nb_elements / par_page), mais jamais moins de 1.
     #          min() et max() ramènent la page dans l'intervalle.
-    raise AFaire(1, "paginer")
+    nb_pages = max(1, math.ceil(nb_elements / par_page))
+    page = max(1, min(page, nb_pages))
+    decalage = (page - 1) * par_page
+
+    if page > 1:
+        precedente = page - 1
+    else:
+        precedente = None
+
+    if page < nb_pages:
+        suivante = page + 1
+    else:
+        suivante = None
+
+    return {"page": page,"nb_pages": nb_pages,"decalage": decalage,"precedente": precedente,"suivante": suivante,}
