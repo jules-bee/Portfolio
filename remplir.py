@@ -17,35 +17,59 @@ import sqlite3
 from config import Config
 
 PROFIL = {
-    "nom": "Camille Martin",
-    "titre": "Étudiante ingénieure — développement logiciel",
-    "bio": "Je termine ma deuxième année d'école d'ingénieurs. J'aime les "
-           "programmes simples qui rendent service, et je cherche un stage "
-           "de quatre mois en développement Python à partir de juin.",
-    "email": "camille.martin@exemple.fr",
+    "nom": "Jules Viennot",
+    "titre": "Étudiant ingénieur en alternance — Génie Thermique, Énergétique et Environnement",
+    "bio": "J'ai suivis un parcours par la pratique : CAP et bac pro en alternance "
+           "dans le chauffage et les énergies renouvelables, puis BUT MT2E, "
+           "et aujourd'hui école d'ingénieurs en alternance à Strasbourg, "
+           "chez UEM à Metz. J'aime comprendre comment fonctionne une "
+           "installation, du chantier jusqu'au calcul. J'apprends aussi ",
+    "email": "viennotjules@gmail.com",
     "ville": "Strasbourg",
-    "github": "https://github.com/exemple",
-    "linkedin": None,
+    "github": "https://github.com/jules-bee/Portfolio",
+    "linkedin": "https://fr.linkedin.com/in/jules-viennot-6b5357372",
 }
 
 # (categorie, titre, organisation, lieu, debut, fin, description)
 EXPERIENCES = [
-    ("pro", "Stage d'été — assistante informatique", "Mairie de Sélestat",
-     "Sélestat", "2025-07", "2025-08",
-     "Inventaire du parc informatique, script Python de suivi des prêts de matériel."),
-    ("pro", "Animatrice de colonie de vacances", "Ligue de l'enseignement",
-     "Vosges", "2024-07", "2024-08", "Encadrement d'enfants de 8 à 12 ans."),
-    ("formation", "Cycle ingénieur", "INSA Strasbourg", "Strasbourg",
-     "2024-09", None, "Cours de programmation Python, C et C++."),
-    ("formation", "Baccalauréat général", "Lycée Kléber", "Strasbourg",
-     "2021-09", "2024-06", "Spécialités mathématiques et NSI, mention bien."),
+    ("pro", "Alternance — cycle ingénieur", "UEM", "Metz",
+     "2026-09", None,
+     "Alternance en parallèle de ma première année de formation GT2E. "
+     "À COMPLÉTER : vos missions."),
+    ("pro", "Alternance — BUT 2e année", "UEM", "Metz",
+     "2025-09", "2026-08",
+     "Alternance pendant la deuxième année de BUT MT2E. "
+     "À COMPLÉTER : vos missions."),
+    ("pro", "Stages en entreprise — bac pro ICCER", "Duritherm",
+     "Villers-la-Montagne", "2022-09", "2024-06",
+     "Périodes de formation en entreprise pendant le bac pro."),
+    ("pro", "Alternance — CAP MIT", "Duritherm", "Villers-la-Montagne",
+     "2020-09", "2022-06",
+     "Deux ans d'alternance en installation thermique, avec la formation "
+     "au CFA BTP de Pont-à-Mousson. CAP obtenu avec mention très bien."),
+    ("pro", "Employé", "La Poste", "À COMPLÉTER", "2024-07", "2024-07",
+     "Emploi d'un mois."),
+    ("formation", "Cycle ingénieur GT2E (en alternance)", "INSA Strasbourg",
+     "Strasbourg", "2026-09", None,
+     "Génie Thermique, Énergétique et Environnement. Cours de programmation "
+     "Python et C."),
+    ("formation", "BUT MT2E", "IUT de Longwy", "Longwy",
+     "2024-09", "2026-06",
+     "Métiers de la Transition et de l'Efficacité Énergétiques. "
+     "Deuxième année en alternance."),
+    ("formation", "Bac pro ICCER", "À COMPLÉTER (lycée)", "À COMPLÉTER",
+     "2022-09", "2024-06",
+     "Installateur en Chauffage, Climatisation et Énergies Renouvelables. "
+     "Mention très bien."),
+    ("formation", "CAP MIT", "CFA BTP de Pont-à-Mousson", "Pont-à-Mousson",
+     "2020-09", "2022-06",
+     "Monteur en installations thermiques, en alternance. "
+     "Mention très bien."),
 ]
 
 # (nom, categorie, niveau de 1 à 5)
 COMPETENCES = [
-    ("Python", "Langages", 4), ("C", "Langages", 3), ("SQL", "Langages", 2),
-    ("Git", "Outils", 3), ("Flask", "Outils", 3), ("Linux", "Outils", 2),
-    ("Anglais", "Langues", 4), ("Allemand", "Langues", 2),
+    ("Python", "Langages", 1),("Anglais", "Langues", 4), ("Allemand", "Langues", 2),
 ]
 
 # (titre, slug, resume, description, technologies, lien_code, lien_demo, date)
@@ -56,26 +80,19 @@ PROJETS = [
      "les données sont rangées dans une base SQLite.\n\n"
      "Il comporte un blog, un formulaire de contact, un espace "
      "d'administration protégé par mot de passe et une API JSON.",
-     "Python, Flask, SQLite, HTML", "https://github.com/exemple/portfolio", None, "2026-12"),
-    ("Gestion d'une bibliothèque", "gestion-bibliotheque",
-     "Un programme en console pour gérer les prêts de livres d'une association.",
-     "Les livres et les adhérents sont enregistrés dans des fichiers CSV.\n\n"
-     "Le programme signale les retards et produit des statistiques.",
-     "Python, CSV", None, None, "2026-03"),
-    ("Analyse des ventes d'une boulangerie", "ventes-boulangerie",
-     "Tableaux et graphiques des ventes sur un an, avec Pandas et Matplotlib.",
-     "Projet du module Python : nettoyage des données, ventes par jour de la "
-     "semaine et par saison, prévision simple.",
-     "Python, Pandas, Matplotlib", None, None, "2026-05"),
-    ("Jeu du serpent", "jeu-serpent",
-     "Le moteur d'un jeu du serpent en C, avec une interface graphique raylib.",
-     "Projet du module C : grille allouée dynamiquement, scores sauvegardés "
-     "dans un fichier.",
-     "C, raylib", None, None, "2025-12"),
+     "Python, Flask, SQLite, HTML",
+     "https://github.com/jules-bee/Portfolio", None, "2026-12"),
 ]
 
 # (titre, slug, contenu, publie, cree_le)
 ARTICLES = [
+    ("Du CAP à l'école d'ingénieurs", "du-cap-a-l-ecole-d-ingenieurs",
+     "J'ai commencé par un CAP en alternance dans une entreprise de "
+     "chauffage, puis un bac pro, un BUT et aujourd'hui un cycle ingénieur, "
+     "toujours en alternance.\n\n"
+     "Ce parcours m'a appris à relier le travail sur le terrain et les "
+     "calculs en bureau d'études. C'est cette double vision que je veux "
+     "garder dans mon métier.", 1, "2026-12-10 18:30"),
     ("Pourquoi un portfolio ?", "pourquoi-un-portfolio",
      "Un CV tient sur une page. Un portfolio montre ce que l'on sait faire.\n\n"
      "Dans cet article, j'explique comment j'ai conçu ce site, et pourquoi "
