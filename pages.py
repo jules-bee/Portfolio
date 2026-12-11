@@ -106,7 +106,7 @@ def contact():
     # À FAIRE (étape 4)
     # Indice : Une réponse avec un code : return render_template(...), 400
     #          Le motif « POST → redirect → GET » évite qu'un F5 renvoie le formulaire une 2e fois.
-        if request.method == "GET":
+    if request.method == "GET":
         return render_template("contact.html", erreurs={}, valeurs={})
 
     # POST : on récupère ce que le visiteur a tapé, sans les espaces autour
@@ -117,7 +117,7 @@ def contact():
         "message": request.form.get("message", "").strip(),
     }
 
-    # Anti-robot : le champ caché est rempli -> on fait semblant, sans rien enregistrer
+    # Anti-robot : si le champ caché est rempli, on fait semblant sans rien enregistrer
     if request.form.get("site_web", "") != "":
         flash("Merci, votre message a bien été envoyé.", "succes")
         return redirect(url_for("pages.contact"))
@@ -126,7 +126,6 @@ def contact():
     if erreurs:
         return render_template("contact.html", erreurs=erreurs, valeurs=valeurs), 400
 
-    db.ajouter_message(
-        valeurs["nom"], valeurs["email"], valeurs["sujet"], valeurs["message"])
-        flash("Merci, votre message a bien été envoyé.", "succes")
+    db.ajouter_message(valeurs["nom"], valeurs["email"], valeurs["sujet"], valeurs["message"])
+    flash("Merci, votre message a bien été envoyé.", "succes")
     return redirect(url_for("pages.contact"))
