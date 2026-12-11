@@ -32,7 +32,7 @@ def cv():
     formations (catégorie "formation"), competences (le dict de
     competences_par_categorie)."""
     # À FAIRE (étape 3)
-    raise AFaire(3, "cv")
+    return render_template("cv.html",experiences=db.lister_experiences("pro"),formations=db.lister_experiences("formation"),competences=db.competences_par_categorie(),)
 
 
 @pages.route("/projets")
@@ -42,7 +42,8 @@ def projets():
     Le filtre arrive dans l'URL :  /projets?techno=Flask"""
     # À FAIRE (étape 3)
     # Indice : request.args.get("techno") renvoie la valeur, ou None si elle est absente.
-    raise AFaire(3, "projets")
+    techno = request.args.get("techno")
+    return render_template("projets.html",projets=db.lister_projets(techno=techno),technologies=db.toutes_technologies(),techno=techno,)
 
 
 @pages.route("/projets/<slug>")
@@ -50,7 +51,10 @@ def projet(slug):
     """Gabarit projet.html ; variable : projet. Projet inconnu → 404."""
     # À FAIRE (étape 3)
     # Indice : abort(404) interrompt la fonction et renvoie la page « introuvable ».
-    raise AFaire(3, "projet")
+    le_projet = db.projet_par_slug(slug)
+    if le_projet is None:
+        abort(404)
+    return render_template("projet.html", projet=le_projet)
 
 
 @pages.route("/blog")
@@ -62,7 +66,14 @@ def blog():
     # À FAIRE (étape 3)
     # Indice : request.args.get("page", 1, type=int) convertit en entier, et renvoie 1 en cas d'échec.
     #          Ordre : compter_articles() → paginer(...) → lister_articles(limite=..., decalage=...).
-    raise AFaire(3, "blog")
+    page = request.args.get("page", 1, type=int)
+    par_page = current_app.config["ARTICLES_PAR_PAGE"]
+
+    nb_articles = db.compter_articles()
+    pagination = paginer(nb_articles, page, par_page)
+
+    les_articles = db.lister_articles(limite=par_page, decalage=pagination["decalage"])
+    return render_template("blog.html", articles=les_articles, pagination=pagination)
 
 
 @pages.route("/blog/<slug>")
@@ -70,7 +81,11 @@ def article(slug):
     """Gabarit article.html ; variables : article, minutes (temps de lecture).
     Article inconnu OU brouillon → 404."""
     # À FAIRE (étape 3)
-    raise AFaire(3, "article")
+    cet_article = db.article_par_slug(slug)
+    if cet_article is None:
+        abort(404)
+    minutes = temps_de_lecture(cet_article["contenu"])
+    return render_template("article.html", article=cet_article, minutes=minutes)
 
 
 @pages.route("/contact", methods=["GET", "POST"])
@@ -91,4 +106,27 @@ def contact():
     # À FAIRE (étape 4)
     # Indice : Une réponse avec un code : return render_template(...), 400
     #          Le motif « POST → redirect → GET » évite qu'un F5 renvoie le formulaire une 2e fois.
-    raise AFaire(4, "contact")
+        if request.method == "GET":
+        return render_template("contact.html", erreurs={}, valeurs={})
+
+    # POST : on récupère ce que le visiteur a tapé, sans les espaces autour
+    valeurs = {
+        "nom": request.form.get("nom", "").strip(),
+        "email": request.form.get("email", "").strip(),
+        "sujet": request.form.get("sujet", "").strip(),
+        "message": request.form.get("message", "").strip(),
+    }
+
+    # Anti-robot : le champ caché est rempli -> on fait semblant, sans rien enregistrer
+    if request.form.get("site_web", "") != "":
+        flash("Merci, votre message a bien été envoyé.", "succes")
+        return redirect(url_for("pages.contact"))
+
+    erreurs = valider_contact(request.form)
+    if erreurs:
+        return render_template("contact.html", erreurs=erreurs, valeurs=valeurs), 400
+
+    db.ajouter_message(
+        valeurs["nom"], valeurs["email"], valeurs["sujet"], valeurs["message"])
+        flash("Merci, votre message a bien été envoyé.", "succes")
+    return redirect(url_for("pages.contact"))
