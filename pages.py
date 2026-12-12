@@ -7,12 +7,16 @@ précises, listées en tête de chaque fichier HTML et dans le sujet.
 
 La route accueil() est écrite : elle sert de modèle.
 """
-from flask import (Blueprint, abort, current_app, flash, redirect,
+from xml.sax.saxutils import escape
+
+from flask import (Blueprint, Response, abort, current_app, flash, redirect,
                    render_template, request, url_for)
+from markupsafe import Markup
 
 import db
 from a_faire import AFaire
-from outils import paginer, temps_de_lecture, valider_contact
+from outils import (extraire_resume, markdown_vers_html, paginer,
+                    temps_de_lecture, valider_contact)
 
 pages = Blueprint("pages", __name__)
 
@@ -59,33 +63,40 @@ def projet(slug):
 
 @pages.route("/blog")
 def blog():
-    """Gabarit blog.html ; variables : articles (ceux de la page), pagination
-    (le dict de paginer). Seuls les articles PUBLIÉS apparaissent ; le nombre
-    par page est current_app.config["ARTICLES_PAR_PAGE"]. La page arrive dans
-    l'URL :  /blog?page=2  (page 1 si absente ou pas un nombre)."""
-    # À FAIRE (étape 3)
-    # Indice : request.args.get("page", 1, type=int) convertit en entier, et renvoie 1 en cas d'échec.
-    #          Ordre : compter_articles() → paginer(...) → lister_articles(limite=..., decalage=...).
     page = request.args.get("page", 1, type=int)
+    q = request.args.get("q", "").strip()
+    etiquette = request.args.get("etiquette", "").strip()
     par_page = current_app.config["ARTICLES_PAR_PAGE"]
 
-    nb_articles = db.compter_articles()
+    nb_articles = db.compter_articles(recherche=q, etiquette=etiquette)
     pagination = paginer(nb_articles, page, par_page)
 
-    les_articles = db.lister_articles(limite=par_page, decalage=pagination["decalage"])
-    return render_template("blog.html", articles=les_articles, pagination=pagination)
+    les_articles = db.lister_articles(
+        limite=par_page, decalage=pagination["decalage"],
+        recherche=q, etiquette=etiquette,
+    )
+    for cet_article in les_articles:
+        cet_article["etiquettes"] = db.etiquettes_de_article(cet_article["id"])
+
+    return render_template(
+        "blog.html", articles=les_articles, pagination=pagination,
+        q=q, etiquette=etiquette, etiquettes=db.toutes_etiquettes(),
+    )
 
 
 @pages.route("/blog/<slug>")
 def article(slug):
-    """Gabarit article.html ; variables : article, minutes (temps de lecture).
-    Article inconnu OU brouillon → 404."""
-    # À FAIRE (étape 3)
     cet_article = db.article_par_slug(slug)
     if cet_article is None:
         abort(404)
+    db.incrementer_vues(cet_article["id"])
     minutes = temps_de_lecture(cet_article["contenu"])
-    return render_template("article.html", article=cet_article, minutes=minutes)
+    contenu_html = Markup(markdown_vers_html(cet_article["contenu"]))
+    return render_template(
+        "article.html", article=cet_article, minutes=minutes,
+        contenu_html=contenu_html,
+        etiquettes=db.etiquettes_de_article(cet_article["id"]),
+    )
 
 
 @pages.route("/contact", methods=["GET", "POST"])
@@ -129,3 +140,27 @@ def contact():
     db.ajouter_message(valeurs["nom"], valeurs["email"], valeurs["sujet"], valeurs["message"])
     flash("Merci, votre message a bien été envoyé.", "succes")
     return redirect(url_for("pages.contact"))
+
+@pages.route("/flux.xml")
+def flux():
+    elements = ""
+    for cet_article in db.lister_articles(limite=10):
+        lien = url_for("pages.article", slug=cet_article["slug"], _external=True)
+        elements += (
+            "<item>"
+            "<title>" + escape(cet_article["titre"]) + "</title>"
+            "<link>" + escape(lien) + "</link>"
+            "<description>" + escape(extraire_resume(cet_article["contenu"])) + "</description>"
+            "</item>"
+        )
+    accueil_url = url_for("pages.accueil", _external=True)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<rss version="2.0"><channel>'
+        "<title>Mon portfolio</title>"
+        "<link>" + escape(accueil_url) + "</link>"
+        "<description>Derniers articles</description>"
+        + elements +
+        "</channel></rss>"
+    )
+    return Response(xml, mimetype="application/rss+xml")

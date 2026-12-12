@@ -2,6 +2,8 @@
 -- Exécuté par la commande :  flask --app app init-db
 -- ATTENTION : init-db EFFACE toutes les tables puis les recrée.
 
+DROP TABLE IF EXISTS article_etiquette;
+DROP TABLE IF EXISTS etiquettes;
 DROP TABLE IF EXISTS profil;
 DROP TABLE IF EXISTS experiences;
 DROP TABLE IF EXISTS competences;
@@ -69,7 +71,8 @@ CREATE TABLE articles (
     contenu     TEXT NOT NULL,
     publie      INTEGER NOT NULL DEFAULT 0,  -- 0 = brouillon, 1 = publié
     cree_le     TEXT NOT NULL,
-    modifie_le  TEXT
+    modifie_le  TEXT,
+    vues        INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE messages (
@@ -80,6 +83,17 @@ CREATE TABLE messages (
     contenu  TEXT NOT NULL,
     recu_le  TEXT NOT NULL,
     lu       INTEGER NOT NULL DEFAULT 0  -- 0 = non lu, 1 = lu
+);
+
+CREATE TABLE etiquettes (
+    id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom  TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+
+CREATE TABLE article_etiquette (
+    article_id    INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    etiquette_id  INTEGER NOT NULL REFERENCES etiquettes(id) ON DELETE CASCADE,
+    PRIMARY KEY (article_id, etiquette_id)
 );
 
 CREATE TABLE admin (

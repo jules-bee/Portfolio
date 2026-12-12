@@ -8,6 +8,8 @@ On les teste donc sans lancer le site :
 
 Les deux premières fonctions sont écrites : elles servent de modèle.
 """
+import html
+import markdown
 import math
 import unicodedata
 
@@ -313,3 +315,26 @@ def paginer(nb_elements, page, par_page):
         suivante = None
 
     return {"page": page,"nb_pages": nb_pages,"decalage": decalage,"precedente": precedente,"suivante": suivante,}
+
+def markdown_vers_html(texte):
+    """Transforme du Markdown en HTML. Le HTML tapé par l'auteur est
+    d'abord neutralisé : il s'affiche comme du texte."""
+    return markdown.markdown(html.escape(texte, quote=False))
+
+
+def valider_projet(valeurs):
+    """Renvoie un dict {champ: message} ; vide si tout est correct."""
+    erreurs = {}
+    if valeurs.get("titre", "") == "":
+        erreurs["titre"] = "Le titre est obligatoire."
+    if valeurs.get("resume", "") == "":
+        erreurs["resume"] = "Le résumé est obligatoire."
+    if valeurs.get("description", "") == "":
+        erreurs["description"] = "La description est obligatoire."
+    date = valeurs.get("date", "")
+    date_ok = len(date) == 7 and date[4] == "-" and (date[:4] + date[5:]).isdigit()
+    if date_ok and not 1 <= int(date[5:]) <= 12:
+        date_ok = False
+    if not date_ok:
+        erreurs["date"] = "La date doit être au format AAAA-MM."
+    return erreurs

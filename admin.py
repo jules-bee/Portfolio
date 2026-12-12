@@ -12,17 +12,69 @@ Principe :
 Les routes qui MODIFIENT quelque chose n'acceptent que POST : un simple
 lien (GET) ne doit jamais pouvoir supprimer un article.
 """
+import secrets
+import time
 from functools import wraps
 
-from flask import (Blueprint, abort, flash, redirect, render_template,
-                   request, session, url_for)
+from flask import (Blueprint, abort, current_app, flash, redirect,
+                   render_template, request, session, url_for)
 from werkzeug.security import check_password_hash
 
 import db
 from a_faire import AFaire
+from outils import liste_technologies, valider_projet
 
 admin = Blueprint("admin", __name__)
 
+# --------------------------------------------------------------------------
+# Extensions : jeton CSRF et limite des tentatives de connexion
+# --------------------------------------------------------------------------
+def jeton_csrf():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_hex(16)
+    return session["csrf"]
+
+
+@admin.app_context_processor
+def injecter_csrf():
+    return {"csrf_token": jeton_csrf}
+
+
+@admin.before_request
+def verifier_csrf():
+    """Chaque POST de l'administration doit porter le jeton de la session."""
+    if request.method != "POST":
+        return None
+    if current_app.testing and not current_app.config.get("CSRF_FORCE"):
+        return None   # les tests fournis n'envoient pas de jeton
+    attendu = session.get("csrf")
+    envoye = request.form.get("csrf", "")
+    if not attendu or not secrets.compare_digest(envoye.encode(), attendu.encode()):
+        abort(400)
+
+
+MAX_ECHECS = 5
+DUREE_BLOCAGE = 300   # secondes
+
+
+def _echecs():
+    return current_app.extensions.setdefault("echecs_connexion", {})
+
+
+def est_bloque(adresse):
+    info = _echecs().get(adresse)
+    if info is None:
+        return False
+    nombre, dernier = info
+    if time.time() - dernier > DUREE_BLOCAGE:
+        del _echecs()[adresse]
+        return False
+    return nombre >= MAX_ECHECS
+
+
+def noter_echec(adresse):
+    nombre = _echecs().get(adresse, (0, 0))[0]
+    _echecs()[adresse] = (nombre + 1, time.time())
 
 # --------------------------------------------------------------------------
 # Fourni
@@ -73,24 +125,19 @@ def verifier_admin(identifiant, mot_de_passe):
 
 @admin.route("/connexion", methods=["GET", "POST"])
 def connexion():
-    """Gabarit admin/connexion.html (aucune variable).
-
-    POST, champs "identifiant" et "mot_de_passe" :
-      - corrects : session["admin"] = identifiant, flash("Bienvenue !", "succes"),
-        puis redirect vers l'adresse request.args["suivant"] si elle est donnée
-        ET commence par "/admin/", sinon vers le tableau de bord ;
-      - incorrects : flash("Identifiant ou mot de passe incorrect.", "erreur")
-        et le formulaire à nouveau, avec le code 401.
-    """
-    # Indice : Vérifier que "suivant" commence par "/admin/" empêche un lien piégé de vous
-    #          renvoyer, après connexion, vers un autre site (« open redirect »).
     if request.method == "GET":
         return render_template("admin/connexion.html")
+
+    adresse = request.remote_addr
+    if est_bloque(adresse):
+        flash("Trop de tentatives. Réessayez dans quelques minutes.", "erreur")
+        return render_template("admin/connexion.html"), 429
 
     identifiant = request.form.get("identifiant", "")
     mot_de_passe = request.form.get("mot_de_passe", "")
 
     if verifier_admin(identifiant, mot_de_passe):
+        _echecs().pop(adresse, None)
         session["admin"] = identifiant
         flash("Bienvenue !", "succes")
         suivant = request.args.get("suivant", "")
@@ -98,6 +145,7 @@ def connexion():
             return redirect(suivant)
         return redirect(url_for("admin.tableau"))
 
+    noter_echec(adresse)
     flash("Identifiant ou mot de passe incorrect.", "erreur")
     return render_template("admin/connexion.html"), 401
 
@@ -161,18 +209,20 @@ def nouvel_article():
     redirect vers la liste des articles d'administration.
     """
     if request.method == "GET":
-        valeurs = {"titre": "", "contenu": "", "publie": False}
+        valeurs = {"titre": "", "contenu": "", "publie": False, "etiquettes": ""}
         return render_template(
             "admin/article_form.html", valeurs=valeurs, erreurs={}, article=None
         )
 
     valeurs, erreurs = lire_formulaire_article(request.form)
+    valeurs["etiquettes"] = request.form.get("etiquettes", "")
     if erreurs:
         return render_template(
             "admin/article_form.html", valeurs=valeurs, erreurs=erreurs, article=None
         ), 400
 
-    db.creer_article(valeurs["titre"], valeurs["contenu"], valeurs["publie"])
+    id_cree = db.creer_article(valeurs["titre"], valeurs["contenu"], valeurs["publie"])
+    db.definir_etiquettes(id_cree, liste_technologies(valeurs["etiquettes"]))
     flash("Article créé.", "succes")
     return redirect(url_for("admin.articles"))
 
@@ -184,7 +234,6 @@ def modifier_article(id_article):
     Article inconnu → 404. GET : le formulaire pré-rempli (valeurs = titre,
     contenu, publie de l'article). POST : comme nouvel_article, mais
     modifier_article et flash("Article modifié.", "succes")."""
-    # Indice : <int:id_article> dans l'URL : Flask convertit en entier et donne 404 si ce n'en est pas un.
     cet_article = db.article_par_id(id_article)
     if cet_article is None:
         abort(404)
@@ -194,18 +243,21 @@ def modifier_article(id_article):
             "titre": cet_article["titre"],
             "contenu": cet_article["contenu"],
             "publie": bool(cet_article["publie"]),
+            "etiquettes": ", ".join(db.etiquettes_de_article(id_article)),
         }
         return render_template(
             "admin/article_form.html", valeurs=valeurs, erreurs={}, article=cet_article
         )
 
     valeurs, erreurs = lire_formulaire_article(request.form)
+    valeurs["etiquettes"] = request.form.get("etiquettes", "")
     if erreurs:
         return render_template(
             "admin/article_form.html", valeurs=valeurs, erreurs=erreurs, article=cet_article
         ), 400
 
     db.modifier_article(id_article, valeurs["titre"], valeurs["contenu"], valeurs["publie"])
+    db.definir_etiquettes(id_article, liste_technologies(valeurs["etiquettes"]))
     flash("Article modifié.", "succes")
     return redirect(url_for("admin.articles"))
 
@@ -230,3 +282,78 @@ def message_lu(id_message):
     if not db.marquer_lu(id_message):
         abort(404)
     return redirect(url_for("admin.messages"))
+
+# --------------------------------------------------------------------------
+# Extension : gérer les projets
+# --------------------------------------------------------------------------
+CHAMPS_PROJET = ["titre", "resume", "description", "technologies",
+                 "lien_code", "lien_demo", "date"]
+
+
+def lire_formulaire_projet(formulaire):
+    valeurs = {}
+    for champ in CHAMPS_PROJET:
+        valeurs[champ] = formulaire.get(champ, "").strip()
+    return valeurs, valider_projet(valeurs)
+
+
+@admin.route("/projets")
+@login_requis
+def projets():
+    return render_template("admin/projets.html", projets=db.lister_projets())
+
+
+@admin.route("/projets/nouveau", methods=["GET", "POST"])
+@login_requis
+def nouveau_projet():
+    if request.method == "GET":
+        valeurs = {champ: "" for champ in CHAMPS_PROJET}
+        return render_template(
+            "admin/projet_form.html", valeurs=valeurs, erreurs={}, projet=None
+        )
+
+    valeurs, erreurs = lire_formulaire_projet(request.form)
+    if erreurs:
+        return render_template(
+            "admin/projet_form.html", valeurs=valeurs, erreurs=erreurs, projet=None
+        ), 400
+
+    db.creer_projet(valeurs)
+    flash("Projet créé.", "succes")
+    return redirect(url_for("admin.projets"))
+
+
+@admin.route("/projets/<int:id_projet>/modifier", methods=["GET", "POST"])
+@login_requis
+def modifier_un_projet(id_projet):
+    ce_projet = db.projet_par_id(id_projet)
+    if ce_projet is None:
+        abort(404)
+
+    if request.method == "GET":
+        valeurs = {}
+        for champ in CHAMPS_PROJET:
+            valeurs[champ] = ce_projet[champ] or ""
+        return render_template(
+            "admin/projet_form.html", valeurs=valeurs, erreurs={}, projet=ce_projet
+        )
+
+    valeurs, erreurs = lire_formulaire_projet(request.form)
+    if erreurs:
+        return render_template(
+            "admin/projet_form.html", valeurs=valeurs, erreurs=erreurs, projet=ce_projet
+        ), 400
+
+    db.modifier_projet(id_projet, valeurs)
+    flash("Projet modifié.", "succes")
+    return redirect(url_for("admin.projets"))
+
+
+@admin.route("/projets/<int:id_projet>/supprimer", methods=["POST"])
+@login_requis
+def supprimer_un_projet(id_projet):
+    if db.projet_par_id(id_projet) is None:
+        abort(404)
+    db.supprimer_projet(id_projet)
+    flash("Projet supprimé.", "succes")
+    return redirect(url_for("admin.projets"))

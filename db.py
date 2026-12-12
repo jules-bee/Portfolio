@@ -202,28 +202,38 @@ def toutes_technologies():
 # --------------------------------------------------------------------------
 # Articles du blog
 # --------------------------------------------------------------------------
-def compter_articles(publies_seulement=True):
-    """Nombre d'articles (seulement les publiés, ou tous)."""
-    # À FAIRE (étape 2)
-    # Indice : « SELECT COUNT(*) AS n FROM articles » renvoie une ligne ; ajoutez « WHERE publie = 1 » si besoin.
-    sql = "SELECT COUNT(*) AS n FROM articles"
-    if publies_seulement:
-        sql = sql + " WHERE publie = 1"
-    return requete(sql, une=True)["n"]
-
-
-def lister_articles(publies_seulement=True, limite=None, decalage=0):
-    """Les articles, du plus récent au plus ancien (cree_le décroissant,
-    puis id décroissant). Avec `limite`, au plus `limite` articles à partir
-    du rang `decalage` (pour la pagination)."""
-    # À FAIRE (étape 2)
-    # Indice : SQL : « ... ORDER BY ... LIMIT ? OFFSET ? ». Construisez la requête morceau par morceau,
-    #          comme dans compter_articles, et la liste des paramètres en parallèle.
-    sql = "SELECT * FROM articles"
+def _filtres_articles(publies_seulement, recherche, etiquette):
+    conditions = []
     parametres = []
     if publies_seulement:
-        sql = sql + " WHERE publie = 1"
-    sql = sql + " ORDER BY cree_le DESC, id DESC"
+        conditions.append("publie = 1")
+    if recherche:
+        conditions.append("(titre LIKE ? OR contenu LIKE ?)")
+        motif = "%" + recherche + "%"
+        parametres.append(motif)
+        parametres.append(motif)
+    if etiquette:
+        conditions.append(
+            "id IN (SELECT article_id FROM article_etiquette "
+            "JOIN etiquettes ON etiquettes.id = article_etiquette.etiquette_id "
+            "WHERE etiquettes.nom = ?)"
+        )
+        parametres.append(etiquette)
+    where = ""
+    if conditions:
+        where = " WHERE " + " AND ".join(conditions)
+    return where, parametres
+
+
+def compter_articles(publies_seulement=True, recherche=None, etiquette=None):
+    where, parametres = _filtres_articles(publies_seulement, recherche, etiquette)
+    return requete("SELECT COUNT(*) AS n FROM articles" + where, parametres, une=True)["n"]
+
+
+def lister_articles(publies_seulement=True, limite=None, decalage=0,
+                    recherche=None, etiquette=None):
+    where, parametres = _filtres_articles(publies_seulement, recherche, etiquette)
+    sql = "SELECT * FROM articles" + where + " ORDER BY cree_le DESC, id DESC"
     if limite is not None:
         sql = sql + " LIMIT ? OFFSET ?"
         parametres.append(limite)
@@ -324,3 +334,81 @@ def compter_messages_non_lus():
     """Nombre de messages dont lu vaut 0."""
     # À FAIRE (étape 2)
     return requete("SELECT COUNT(*) AS n FROM messages WHERE lu = 0", une=True)["n"]
+
+
+# --------------------------------------------------------------------------
+# Extensions : vues, étiquettes, gestion des projets
+# --------------------------------------------------------------------------
+def incrementer_vues(id_article):
+    executer("UPDATE articles SET vues = vues + 1 WHERE id = ?", (id_article,))
+
+
+def toutes_etiquettes():
+    lignes = requete("SELECT DISTINCT nom FROM etiquettes ORDER BY nom")
+    return [ligne["nom"] for ligne in lignes]
+
+
+def etiquettes_de_article(id_article):
+    lignes = requete(
+        "SELECT etiquettes.nom FROM etiquettes "
+        "JOIN article_etiquette ON etiquettes.id = article_etiquette.etiquette_id "
+        "WHERE article_etiquette.article_id = ? ORDER BY etiquettes.nom",
+        (id_article,),
+    )
+    return [ligne["nom"] for ligne in lignes]
+
+
+def definir_etiquettes(id_article, noms):
+    executer("DELETE FROM article_etiquette WHERE article_id = ?", (id_article,))
+    for nom in noms:
+        executer("INSERT OR IGNORE INTO etiquettes (nom) VALUES (?)", (nom,))
+        ligne = requete("SELECT id FROM etiquettes WHERE nom = ?", (nom,), une=True)
+        executer(
+            "INSERT OR IGNORE INTO article_etiquette (article_id, etiquette_id) "
+            "VALUES (?, ?)",
+            (id_article, ligne["id"]),
+        )
+
+
+def projet_par_id(id_projet):
+    """Le projet tel qu'il est en base (technologies = texte), ou None."""
+    return requete("SELECT * FROM projets WHERE id = ?", (id_projet,), une=True)
+
+
+def slug_projet_disponible(titre):
+    base = slugifier(titre)
+    slug = base
+    numero = 2
+    while requete("SELECT id FROM projets WHERE slug = ?", (slug,), une=True):
+        slug = base + "-" + str(numero)
+        numero = numero + 1
+    return slug
+
+
+def creer_projet(valeurs):
+    slug = slug_projet_disponible(valeurs["titre"])
+    curseur = executer(
+        "INSERT INTO projets (titre, slug, resume, description, technologies, "
+        "lien_code, lien_demo, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (valeurs["titre"], slug, valeurs["resume"], valeurs["description"],
+         valeurs["technologies"], valeurs["lien_code"] or None,
+         valeurs["lien_demo"] or None, valeurs["date"]),
+    )
+    return curseur.lastrowid
+
+
+def modifier_projet(id_projet, valeurs):
+    curseur = executer(
+        "UPDATE projets SET titre = ?, resume = ?, description = ?, "
+        "technologies = ?, lien_code = ?, lien_demo = ?, date = ? WHERE id = ?",
+        (valeurs["titre"], valeurs["resume"], valeurs["description"],
+         valeurs["technologies"], valeurs["lien_code"] or None,
+         valeurs["lien_demo"] or None, valeurs["date"], id_projet),
+    )
+    return curseur.rowcount > 0
+
+
+def supprimer_projet(id_projet):
+    curseur = executer("DELETE FROM projets WHERE id = ?", (id_projet,))
+    return curseur.rowcount > 0
+
