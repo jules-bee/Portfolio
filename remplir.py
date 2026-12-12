@@ -21,7 +21,7 @@ PROFIL = {
     "titre": "Étudiant ingénieur en alternance — Génie Thermique, Énergétique et Environnement",
     "bio": "J'ai suivis un parcours par la pratique : CAP et bac pro en alternance "
            "dans le chauffage et les énergies renouvelables, suivi d'un BUT MT2E, "
-           "et aujourd'hui école d'ingénieurs en alternance à l'INSA de Strasbourg, "
+           "et aujourd'hui je suis en école d'ingénieurs INSA de Strasbourg en alternance "
            "dans l'entreprise UEM à Metz. J'aime comprendre comment fonctionne une "
            "installation, du chantier jusqu'au calcul.",
     "email": "viennotjules@gmail.com",
