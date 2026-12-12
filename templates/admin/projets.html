@@ -1,0 +1,29 @@
+{#- Variable attendue : projets (liste de dict, technologies en liste). -#}
+{% extends "base.html" %}
+{% block titre %}Projets{% endblock %}
+{% block contenu %}
+<h1>Projets</h1>
+<p><a class="bouton" href="{{ url_for('admin.nouveau_projet') }}">Nouveau projet</a></p>
+<table class="tableau">
+  <thead><tr><th>Titre</th><th>Technologies</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+  {% for p in projets %}
+    <tr>
+      <td><a href="{{ url_for('pages.projet', slug=p.slug) }}">{{ p.titre }}</a></td>
+      <td>{{ p.technologies | join(", ") }}</td>
+      <td>{{ p.date }}</td>
+      <td class="actions">
+        <a href="{{ url_for('admin.modifier_un_projet', id_projet=p.id) }}">Modifier</a>
+        <form class="en-ligne" method="post" action="{{ url_for('admin.supprimer_un_projet', id_projet=p.id) }}"
+              onsubmit="return confirm('Supprimer définitivement ce projet ?');">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="lien danger">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4">Aucun projet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

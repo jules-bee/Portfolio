@@ -18,7 +18,9 @@
       <a href="{{ url_for('pages.contact') }}">Contact</a>
       {% if session.admin %}
         <a class="admin" href="{{ url_for('admin.tableau') }}">Administration</a>
+        <a class="admin" href="{{ url_for('admin.projets') }}">Gérer les projets</a>
         <form class="en-ligne" method="post" action="{{ url_for('admin.deconnexion') }}">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
           <button class="lien">Déconnexion</button>
         </form>
       {% endif %}
@@ -40,6 +42,7 @@
       {% if moi.linkedin %} · <a href="{{ moi.linkedin }}">LinkedIn</a>{% endif %}
     {% endif %}
     {% if not session.admin %} · <a href="{{ url_for('admin.connexion') }}">admin</a>{% endif %}
+    · <a href="{{ url_for('pages.flux') }}">RSS</a>
   </footer>
 </body>
 </html>

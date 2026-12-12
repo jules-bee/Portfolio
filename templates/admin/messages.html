@@ -10,6 +10,7 @@
   {% for p in m.contenu | paragraphes %}<p>{{ p }}</p>{% endfor %}
   {% if not m.lu %}
   <form method="post" action="{{ url_for('admin.message_lu', id_message=m.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <button class="lien">Marquer comme lu</button>
   </form>
   {% endif %}

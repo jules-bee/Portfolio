@@ -1,0 +1,40 @@
+{#- Variables attendues :
+      valeurs   {"titre", "resume", "description", "technologies", "lien_code", "lien_demo", "date"}
+      erreurs   {champ: message}
+      projet    le projet modifié, ou None pour une création -#}
+{% extends "base.html" %}
+{% block titre %}{{ "Modifier" if projet else "Nouveau projet" }}{% endblock %}
+{% block contenu %}
+<p><a href="{{ url_for('admin.projets') }}">← Projets</a></p>
+<h1>{{ "Modifier « " ~ projet.titre ~ " »" if projet else "Nouveau projet" }}</h1>
+<form method="post" class="formulaire large" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+  <label for="titre">Titre</label>
+  <input id="titre" name="titre" value="{{ valeurs.get('titre', '') }}">
+  {% if erreurs.titre %}<p class="erreur">{{ erreurs.titre }}</p>{% endif %}
+
+  <label for="resume">Résumé (une phrase)</label>
+  <input id="resume" name="resume" value="{{ valeurs.get('resume', '') }}">
+  {% if erreurs.resume %}<p class="erreur">{{ erreurs.resume }}</p>{% endif %}
+
+  <label for="description">Description (paragraphes séparés par une ligne vide)</label>
+  <textarea id="description" name="description" rows="10">{{ valeurs.get('description', '') }}</textarea>
+  {% if erreurs.description %}<p class="erreur">{{ erreurs.description }}</p>{% endif %}
+
+  <label for="technologies">Technologies (séparées par des virgules)</label>
+  <input id="technologies" name="technologies" value="{{ valeurs.get('technologies', '') }}">
+
+  <label for="lien_code">Lien vers le code (facultatif)</label>
+  <input id="lien_code" name="lien_code" value="{{ valeurs.get('lien_code', '') }}">
+
+  <label for="lien_demo">Lien vers la démo (facultatif)</label>
+  <input id="lien_demo" name="lien_demo" value="{{ valeurs.get('lien_demo', '') }}">
+
+  <label for="date">Date (AAAA-MM)</label>
+  <input id="date" name="date" value="{{ valeurs.get('date', '') }}">
+  {% if erreurs.date %}<p class="erreur">{{ erreurs.date }}</p>{% endif %}
+
+  <button class="bouton">Enregistrer</button>
+</form>
+{% endblock %}

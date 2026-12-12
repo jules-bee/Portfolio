@@ -1,4 +1,5 @@
-{#- Variables attendues : article (dict de la table articles), minutes (entier). -#}
+{#- Variables attendues : article (dict de la table articles), minutes (entier),
+    contenu_html (le contenu converti du Markdown en HTML), etiquettes (liste de textes). -#}
 {% extends "base.html" %}
 {% block titre %}{{ article.titre }}{% endblock %}
 {% block contenu %}
@@ -7,6 +8,11 @@
   <h1>{{ article.titre }}</h1>
   <p class="date">{{ article.cree_le[:10] }} · {{ minutes }} min de lecture
      {% if article.modifie_le %} · modifié le {{ article.modifie_le[:10] }}{% endif %}</p>
-  {% for p in article.contenu | paragraphes %}<p>{{ p }}</p>{% endfor %}
+  {% if etiquettes %}
+  <p class="etiquettes">
+    {% for e in etiquettes %}<a href="{{ url_for('pages.blog', etiquette=e) }}">{{ e }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+  {{ contenu_html }}
 </article>
 {% endblock %}
