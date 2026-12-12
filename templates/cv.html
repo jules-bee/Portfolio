@@ -21,8 +21,13 @@
 {% endmacro %}
 
 {% block contenu %}
-<h1>Curriculum vitæ</h1>
-{% if moi %}<p class="sous-titre">{{ moi.titre }}</p>{% endif %}
+<div class="bandeau-cv">
+  <div>
+    <h1>Curriculum vitæ</h1>
+    {% if moi %}<p class="sous-titre">{{ moi.titre }}</p>{% endif %}
+  </div>
+  <a class="bouton or" href="{{ url_for('static', filename='cv-jules-viennot.pdf') }}" download>Télécharger le CV (PDF)</a>
+</div>
 
 <h2>Expérience</h2>
 {{ frise(experiences) }}

@@ -3,12 +3,16 @@
 {% block titre %}Accueil{% endblock %}
 {% block contenu %}
 {% if moi %}
-<section class="presentation">
-  <h1>{{ moi.nom }}</h1>
-  <p class="sous-titre">{{ moi.titre }}</p>
-  {% for p in moi.bio | paragraphes %}<p>{{ p }}</p>{% endfor %}
-  <p><a class="bouton" href="{{ url_for('pages.cv') }}">Voir mon CV</a>
-     <a class="bouton secondaire" href="{{ url_for('pages.contact') }}">Me contacter</a></p>
+<section class="banniere">
+  <img class="photo" src="{{ url_for('static', filename='img/photo.jpg') }}" alt="Portrait de {{ moi.nom }}">
+  <div class="texte">
+    <h1>{{ moi.nom }}</h1>
+    <p class="sous-titre">{{ moi.titre }}</p>
+    {% for p in moi.bio | paragraphes %}<p>{{ p }}</p>{% endfor %}
+    <p><a class="bouton" href="{{ url_for('pages.cv') }}">Voir mon CV</a>
+       <a class="bouton secondaire" href="{{ url_for('pages.contact') }}">Me contacter</a>
+       <a class="bouton secondaire" href="{{ url_for('static', filename='cv-jules-viennot.pdf') }}" download>CV en PDF</a></p>
+  </div>
 </section>
 {% else %}
 <section class="presentation">
