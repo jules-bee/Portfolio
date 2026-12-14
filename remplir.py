@@ -54,7 +54,7 @@ EXPERIENCES = [
      "Génie Thermique, Énergétique et Environnement, en alternance chez UEM."),
     ("formation", "BUT MT2E", "IUT Henri Poincaré, Université de Lorraine", "Longwy",
      "2024-09", "2026-06",                                  # VÉRIFIER : votre CV indique 2024–2027
-     "Métiers de la Transition et de l’Efficacité Énergétique. "
+     "Métiers de la Transition et de l'Efficacité Énergétique. "
      "Deuxième année en alternance chez UEM."),
     ("formation", "Bac pro ICCER", "Lycée Emanuel Héré", "Laxou",
      "2023-09", "2024-06",
