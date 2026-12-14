@@ -19,10 +19,10 @@ from config import Config
 PROFIL = {
     "nom": "Jules Viennot",
     "titre": "Étudiant ingénieur en alternance — Génie Thermique, Énergétique et Environnement",
-    "bio": "J'ai suivis un parcours par la pratique : CAP et bac pro en alternance "
+    "bio": "J'ai suivi un parcours par la pratique : CAP et bac pro en alternance "
            "dans le chauffage et les énergies renouvelables, suivi d'un BUT MT2E, "
            "et aujourd'hui je suis en école d'ingénieurs à l'INSA de Strasbourg en alternance "
-           "dans l'entreprise UEM à Metz en temp que chargé d'étude thermique. "
+           "dans l'entreprise UEM à Metz en temps que chargé d'étude thermique. "
            "Cette double expérience, du chantier au bureau d'études, me permet de "
            "concevoir des solutions réalistes pour la transition énergétique. "
            "J'aime comprendre comment fonctionne une "
@@ -37,7 +37,7 @@ PROFIL = {
 EXPERIENCES = [
     ("pro", "Chargé d'études thermiques (alternance)", "UEM", "Metz",
      "2025-09", None,
-     "Études de déperditions thermiques pour loptimisation énergétique. "
+     "Études de déperditions thermiques et conseil en rénovation et sobriété énergétique."
      "Études de faisabilité technique pour le raccordement de chaufferies au "
      "réseau de chaleur urbain. Rédaction de rapports techniques."),
     ("pro", "Stages en entreprise (bac pro ICCER)", "Duritherm",
